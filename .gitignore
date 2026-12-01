@@ -63,4 +63,10 @@ test_dev.js
 /tests/uji/
 /scripts/buat-laporan-uji.py
 /docs/Laporan Pengujian SIAP TK (lengkap).xlsx
+/test-results/
+/playwright-report/
+/e2e-videos/
+/blob-report/
+/playwright/.cache/
+/Test_Case_SIAP_TK_Semua_Role.xlsx
 

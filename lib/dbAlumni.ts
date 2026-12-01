@@ -6,31 +6,26 @@ let initialized = false;
 export async function inisialisasiDatabaseAlumni() {
   if (initialized) return;
   try {
-    // 1. Pastikan Database 2 (alumni_siaptk) sudah dibuat di MySQL
-    await prisma.$executeRawUnsafe(`CREATE DATABASE IF NOT EXISTS alumni_siaptk;`);
-
-    // 2. Buat tabel alumni di dalam database alumni_siaptk jika belum ada
+    // Buat tabel arsip alumni di PostgreSQL jika belum ada
     await prisma.$executeRawUnsafe(`
-      CREATE TABLE IF NOT EXISTS alumni_siaptk.alumni (
-        idAlumni VARCHAR(191) PRIMARY KEY,
-        idAnak VARCHAR(191) NOT NULL,
+      CREATE TABLE IF NOT EXISTS alumni_siswa (
+        id_alumni VARCHAR(191) PRIMARY KEY,
+        id_anak VARCHAR(191) NOT NULL,
         nama VARCHAR(191) NOT NULL,
         nik VARCHAR(50) NOT NULL,
-        tglLahir VARCHAR(50) NOT NULL,
-        jenisKelamin VARCHAR(20) NOT NULL,
-        namaAyah VARCHAR(191) NULL,
-        namaIbu VARCHAR(191) NULL,
-        noHp VARCHAR(50) NULL,
-        alamat TEXT NULL,
-        tahunLulus VARCHAR(50) NOT NULL,
-        kelompokTerakhir VARCHAR(50) NOT NULL,
-        tglLulus DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        catatan TEXT NULL,
-        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+        tgl_lahir VARCHAR(50) NOT NULL,
+        jenis_kelamin VARCHAR(20) NOT NULL,
+        nama_ayah VARCHAR(191),
+        nama_ibu VARCHAR(191),
+        no_hp VARCHAR(50),
+        alamat TEXT,
+        tahun_lulus VARCHAR(50) NOT NULL,
+        kelompok_terakhir VARCHAR(50) NOT NULL,
+        tgl_lulus TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        catatan TEXT,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
     `);
-    // Status anak diatur lewat migration, bukan di sini. Menulis ulang ENUM di sini
-    // akan menghapus nilai lain (BERHENTI, PINDAH) setiap kali alumni dipakai.
 
     initialized = true;
   } catch (err) {
@@ -56,19 +51,29 @@ export type DataAlumni = {
   created_at?: string;
 };
 
-// Ambil seluruh data alumni dari Database 2 (alumni_siaptk)
+// Ambil seluruh data alumni
 export async function ambilDaftarAlumni(): Promise<DataAlumni[]> {
   await inisialisasiDatabaseAlumni();
   try {
     const rows = await prisma.$queryRawUnsafe<any[]>(`
-      SELECT 
-        idAlumni, idAnak, nama, nik, tglLahir, jenisKelamin,
-        namaAyah, namaIbu, noHp, alamat, tahunLulus, kelompokTerakhir,
-        DATE_FORMAT(tglLulus, '%Y-%m-%d %H:%i:%s') as tglLulus,
+      SELECT
+        id_alumni AS "idAlumni",
+        id_anak AS "idAnak",
+        nama,
+        nik,
+        tgl_lahir AS "tglLahir",
+        jenis_kelamin AS "jenisKelamin",
+        nama_ayah AS "namaAyah",
+        nama_ibu AS "namaIbu",
+        no_hp AS "noHp",
+        alamat,
+        tahun_lulus AS "tahunLulus",
+        kelompok_terakhir AS "kelompokTerakhir",
+        TO_CHAR(tgl_lulus, 'YYYY-MM-DD HH24:MI:SS') AS "tglLulus",
         catatan,
-        DATE_FORMAT(created_at, '%Y-%m-%d %H:%i:%s') as created_at
-      FROM alumni_siaptk.alumni
-      ORDER BY tglLulus DESC
+        TO_CHAR(created_at, 'YYYY-MM-DD HH24:MI:SS') AS "created_at"
+      FROM alumni_siswa
+      ORDER BY tgl_lulus DESC
     `);
     return rows || [];
   } catch (err) {
@@ -77,7 +82,7 @@ export async function ambilDaftarAlumni(): Promise<DataAlumni[]> {
   }
 }
 
-// Proses kelulusan: Simpan ke Database 2 (alumni_siaptk) dan perbarui status siswa di database utama
+// Proses kelulusan: Simpan ke tabel alumni_siswa dan perbarui status siswa menjadi LULUS
 export async function luluskanSiswaKeDatabaseAlumni(param: {
   idAnak: string;
   tahunLulus: string;
@@ -85,7 +90,6 @@ export async function luluskanSiswaKeDatabaseAlumni(param: {
 }) {
   await inisialisasiDatabaseAlumni();
 
-  // 1. Ambil data anak dari database utama (siaptk)
   const anak: any = await prisma.anak.findUnique({
     where: { idAnak: param.idAnak },
     include: {
@@ -101,25 +105,23 @@ export async function luluskanSiswaKeDatabaseAlumni(param: {
     throw new Error('Data siswa tidak ditemukan.');
   }
 
-  // Tentukan kelompok terakhir
   const kelompokTerakhir =
     anak.riwayatKelompok?.[0]?.kelompok?.nama || 'TK B';
 
   const idAlumni = `ALUMNI-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   const tglLahirStr = anak.tglLahir ? new Date(anak.tglLahir).toISOString().slice(0, 10) : '';
 
-  // 2. Simpan ke Database 2 (alumni_siaptk.alumni)
   await prisma.$executeRawUnsafe(
     `
-      INSERT INTO alumni_siaptk.alumni (
-        idAlumni, idAnak, nama, nik, tglLahir, jenisKelamin,
-        namaAyah, namaIbu, noHp, alamat,
-        tahunLulus, kelompokTerakhir, tglLulus, catatan
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)
-      ON DUPLICATE KEY UPDATE
-        tahunLulus = VALUES(tahunLulus),
-        kelompokTerakhir = VALUES(kelompokTerakhir),
-        catatan = VALUES(catatan)
+      INSERT INTO alumni_siswa (
+        id_alumni, id_anak, nama, nik, tgl_lahir, jenis_kelamin,
+        nama_ayah, nama_ibu, no_hp, alamat,
+        tahun_lulus, kelompok_terakhir, tgl_lulus, catatan
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NOW(), $13)
+      ON CONFLICT (id_alumni) DO UPDATE SET
+        tahun_lulus = EXCLUDED.tahun_lulus,
+        kelompok_terakhir = EXCLUDED.kelompok_terakhir,
+        catatan = EXCLUDED.catatan
     `,
     idAlumni,
     anak.idAnak,
@@ -136,13 +138,15 @@ export async function luluskanSiswaKeDatabaseAlumni(param: {
     param.catatan || 'Siswa dinyatakan lulus secara resmi.'
   );
 
-  // 3. Update status siswa di database siaptk menjadi LULUS
-  await prisma.$executeRawUnsafe('UPDATE siaptk.anak SET status = "LULUS" WHERE id_anak = ?', param.idAnak);
+  await prisma.anak.update({
+    where: { idAnak: param.idAnak },
+    data: { status: 'LULUS' },
+  });
 
   return {
     success: true,
     idAlumni,
     nama: anak.nama,
-    database: 'alumni_siaptk',
+    database: 'alumni_siswa (PostgreSQL)',
   };
 }

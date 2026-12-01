@@ -1,19 +1,20 @@
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../app/generated/prisma/client";
 
-const connectionString = process.env.DATABASE_URL;
+const connectionString =
+  process.env.DATABASE_URL ||
+  process.env.POSTGRES_URL ||
+  process.env.PRISMA_DATABASE_URL;
 
 if (!connectionString) {
-  throw new Error("DATABASE_URL belum diatur di file .env");
+  throw new Error("DATABASE_URL belum diatur di environment variable / file .env");
 }
 
-const databaseUrl = new URL(connectionString);
-
-const PRISMA_VERSION = "2026-11-24-v1";
+const PRISMA_VERSION = "2026-12-01-pg-v1";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
-  adapter: PrismaMariaDb | undefined;
+  adapter: PrismaPg | undefined;
   version: string | undefined;
 };
 
@@ -25,13 +26,8 @@ if (globalForPrisma.version !== PRISMA_VERSION) {
 
 const adapter =
   globalForPrisma.adapter ??
-  new PrismaMariaDb({
-    host: databaseUrl.hostname,
-    port: Number(databaseUrl.port || 3306),
-    user: decodeURIComponent(databaseUrl.username),
-    password: decodeURIComponent(databaseUrl.password),
-    database: databaseUrl.pathname.replace(/^\//, ""),
-    connectionLimit: 10,
+  new PrismaPg({
+    connectionString,
   });
 
 export const prisma =

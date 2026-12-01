@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sesiSekarang } from '@/lib/sesi';
 import type { StatusVerifikasi } from '@/app/generated/prisma/client';
-import { writeFile } from 'fs/promises';
+import { simpanBerkasUpload } from '@/lib/upload';
 import path from 'path';
 import { mkdirSync } from 'fs';
 
@@ -193,10 +193,7 @@ export async function PATCH(request: Request) {
 
     let buktiFilename: string | null = null;
     if (buktiFile) {
-      const uploadDir = path.join(process.cwd(), 'public/uploads');
-      mkdirSync(uploadDir, { recursive: true });
-      buktiFilename = `penarikan_${Date.now()}_${namaAman(buktiFile.name)}`;
-      await writeFile(path.join(uploadDir, buktiFilename), Buffer.from(await buktiFile.arrayBuffer()));
+      buktiFilename = await simpanBerkasUpload(buktiFile, 'penarikan');
     }
 
     const hasil = await prisma.$transaction(async (tx) => {

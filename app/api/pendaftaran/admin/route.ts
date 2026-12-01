@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from 'next/server';
-import { writeFile } from 'node:fs/promises';
+import { simpanBerkasUpload } from '@/lib/upload';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { prisma } from '@/lib/prisma';
@@ -25,15 +25,7 @@ export async function POST(request: Request) {
     }
 
     const contentType = request.headers.get('content-type') || '';
-    const uploadDir = path.join(process.cwd(), 'public/uploads');
-    mkdirSync(uploadDir, { recursive: true });
-
-    const simpanBerkas = async (f: File | null, awalan: string) => {
-      if (!f || typeof f !== 'object' || f.size === 0) return null;
-      const namaFile = `${awalan}_${Date.now()}_${namaAman(f.name || 'file')}`;
-      await writeFile(path.join(uploadDir, namaFile), Buffer.from(await f.arrayBuffer()));
-      return namaFile;
-    };
+    const simpanBerkas = async (f: File | null, awalan: string) => simpanBerkasUpload(f, awalan);
 
     let namaAyah = '';
     let namaIbu = '';

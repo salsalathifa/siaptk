@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma, KELUARGA_AMAN } from '@/lib/prisma';
 import type { StatusVerifikasi } from '@/app/generated/prisma/client';
 import { sesiSekarang } from '@/lib/sesi';
-import { writeFile } from 'fs/promises';
+import { simpanBerkasUpload } from '@/lib/upload';
 import path from 'path';
 import { mkdirSync } from 'fs';
 
@@ -235,10 +235,7 @@ export async function POST(request: Request) {
 
     let buktiFilename: string | null = null;
     if (buktiFile) {
-      const uploadDir = path.join(process.cwd(), 'public/uploads');
-      mkdirSync(uploadDir, { recursive: true });
-      buktiFilename = `tabungan_${Date.now()}_${namaAman(buktiFile.name)}`;
-      await writeFile(path.join(uploadDir, buktiFilename), Buffer.from(await buktiFile.arrayBuffer()));
+      buktiFilename = await simpanBerkasUpload(buktiFile, 'tabungan');
     }
 
     // Setoran tunai yang dicatat langsung oleh bendahara sah tanpa antrean verifikasi.

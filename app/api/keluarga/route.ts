@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { writeFile } from 'fs/promises';
+import { simpanBerkasUpload } from '@/lib/upload';
 import path from 'path';
 import { mkdirSync } from 'fs';
 import { sesiSekarang } from '@/lib/sesi';
@@ -235,20 +235,9 @@ export async function POST(request: Request) {
                 );
             }
 
-            // Pastikan folder public/uploads tersedia
-            const uploadDir = path.join(process.cwd(), 'public/uploads');
-            mkdirSync(uploadDir, { recursive: true });
-
-            const simpan = async (f: File | null, awalan: string) => {
-                if (!f || f.size === 0) return null;
-                const nama = `${awalan}_${Date.now()}_${namaAman(f.name)}`;
-                await writeFile(path.join(uploadDir, nama), Buffer.from(await f.arrayBuffer()));
-                return nama;
-            };
-
-            const aktaFilename = await simpan(fileAkta, 'akta');
-            const fotoFilename = await simpan(fileFoto, 'foto');
-            const kiaFilename = await simpan(fileKia, 'kia');
+            const aktaFilename = await simpanBerkasUpload(fileAkta, 'akta');
+            const fotoFilename = await simpanBerkasUpload(fileFoto, 'foto');
+            const kiaFilename = await simpanBerkasUpload(fileKia, 'kia');
 
             // Simpan data anak baru ke database MySQL menggunakan Prisma
             const newAnak = await prisma.anak.create({
@@ -301,11 +290,8 @@ export async function POST(request: Request) {
                 return NextResponse.json({ success: false, error: salah }, { status: 400 });
             }
 
-            const uploadDir = path.join(process.cwd(), 'public/uploads');
-            mkdirSync(uploadDir, { recursive: true });
             const awalan = jenis === 'KK' ? 'kk' : 'ktp';
-            const namaFile = `${awalan}_${Date.now()}_${namaAman(file.name)}`;
-            await writeFile(path.join(uploadDir, namaFile), Buffer.from(await file.arrayBuffer()));
+            const namaFile = (await simpanBerkasUpload(file, awalan)) as string;
 
             const lama = await prisma.berkasKeluarga.findFirst({
                 where: { idKeluarga: sesi.id, jenis: jenis as 'KK' | 'KTP_ORTU' },

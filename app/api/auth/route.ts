@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { writeFile } from 'fs/promises';
+import { simpanBerkasUpload } from '@/lib/upload';
 import path from 'path';
 import { mkdirSync } from 'fs';
 import { sesiSekarang } from '@/lib/sesi';
@@ -75,18 +75,8 @@ export async function POST(request: Request) {
                     );
                 }
 
-                const uploadDir = path.join(process.cwd(), 'public/uploads');
-                mkdirSync(uploadDir, { recursive: true });
-
-                const simpan = async (f: File | null, awalan: string) => {
-                    if (!f || f.size === 0) return null;
-                    const nama = `${awalan}_${Date.now()}_${namaAman(f.name)}`;
-                    await writeFile(path.join(uploadDir, nama), Buffer.from(await f.arrayBuffer()));
-                    return nama;
-                };
-
-                const kkFilename = await simpan(fileKK, 'kk');
-                const ktpFilename = await simpan(fileKTP, 'ktp');
+                const kkFilename = await simpanBerkasUpload(fileKK, 'kk');
+                const ktpFilename = await simpanBerkasUpload(fileKTP, 'ktp');
 
                 const newKeluarga = await prisma.keluarga.create({
                     data: {
@@ -165,18 +155,9 @@ export async function POST(request: Request) {
                     );
                 }
 
-                const uploadDir = path.join(process.cwd(), 'public/uploads');
-                mkdirSync(uploadDir, { recursive: true });
-
-                const simpan = async (f: File, awalan: string) => {
-                    const nama = `${awalan}_${Date.now()}_${namaAman(f.name)}`;
-                    await writeFile(path.join(uploadDir, nama), Buffer.from(await f.arrayBuffer()));
-                    return nama;
-                };
-
-                const aktaFilename = await simpan(fileAkta, 'akta');
-                const fotoFilename = await simpan(fileFoto, 'foto');
-                const kiaFilename = await simpan(fileKia, 'kia');
+                const aktaFilename = await simpanBerkasUpload(fileAkta, 'akta');
+                const fotoFilename = await simpanBerkasUpload(fileFoto, 'foto');
+                const kiaFilename = await simpanBerkasUpload(fileKia, 'kia');
 
                 // Simpan data anak ke database
                 const jenisKelamin = (formData.get('jenisKelamin') as string) || 'Laki-laki';

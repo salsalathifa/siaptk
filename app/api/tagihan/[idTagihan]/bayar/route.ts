@@ -4,7 +4,7 @@ import type { StatusTagihan, MetodePembayaran } from "@/app/generated/prisma/cli
 import type { Prisma } from "@/app/generated/prisma/client";
 import { sesiSekarang } from "@/lib/sesi";
 import { selesaikanDaftarUlang } from "@/lib/daftar-ulang";
-import { writeFile } from "fs/promises";
+import { simpanBerkasUpload } from "@/lib/upload";
 import path from "path";
 import { mkdirSync } from "fs";
 
@@ -79,11 +79,7 @@ export async function POST(
         if (!TIPE_BERKAS.has(file.type)) {
           return NextResponse.json({ success: false, error: "Format file harus JPG, PNG, atau PDF." }, { status: 400 });
         }
-        const uploadDir = path.join(process.cwd(), "public/uploads");
-        mkdirSync(uploadDir, { recursive: true });
-        const namaFile = `bukti_${Date.now()}_${namaAman(file.name)}`;
-        await writeFile(path.join(uploadDir, namaFile), Buffer.from(await file.arrayBuffer()));
-        buktiTransfer = namaFile;
+        buktiTransfer = (await simpanBerkasUpload(file, "bukti")) || "";
       } else if (typeof fd.get("buktiTransfer") === "string") {
         buktiTransfer = String(fd.get("buktiTransfer"));
       }
