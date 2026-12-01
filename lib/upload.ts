@@ -9,9 +9,11 @@ export function namaBerkasAman(nama: string): string {
 }
 
 /**
- * Simpan berkas unggahan ke Vercel Blob (saat BLOB_READ_WRITE_TOKEN tersedia di Vercel)
- * atau fallback ke public/uploads saat berjalan di komputer lokal.
- * Mengembalikan URL HTTPS (Vercel Blob) atau nama file lokal.
+ * Simpan berkas unggahan:
+ * 1. Jika BLOB_READ_WRITE_TOKEN tersedia -> upload ke Vercel Blob (URL HTTPS publik).
+ * 2. Jika berjalan di Vercel tanpa BLOB_READ_WRITE_TOKEN -> simpan sebagai Data URL (base64)
+ *    di kolom TEXT PostgreSQL agar tidak gagal EROFS (read-only filesystem).
+ * 3. Jika berjalan di lokal -> simpan ke folder public/uploads.
  */
 export async function simpanBerkasUpload(
   file: File | null | undefined,
@@ -29,9 +31,15 @@ export async function simpanBerkasUpload(
     return blob.url;
   }
 
+  const buffer = Buffer.from(await file.arrayBuffer());
+
+  if (process.env.VERCEL || process.env.NODE_ENV === 'production') {
+    const mime = file.type || 'application/octet-stream';
+    return `data:${mime};base64,${buffer.toString('base64')}`;
+  }
+
   const uploadDir = path.join(process.cwd(), 'public/uploads');
   mkdirSync(uploadDir, { recursive: true });
-  await writeFile(path.join(uploadDir, namaFile), Buffer.from(await file.arrayBuffer()));
+  await writeFile(path.join(uploadDir, namaFile), buffer);
   return namaFile;
 }
-

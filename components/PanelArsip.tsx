@@ -31,7 +31,7 @@ type Anak = {
 };
 
 const tgl = (s: string) => new Date(s).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-const keUrlBerkas = (file: string) => (file.startsWith('/') || file.startsWith('http') ? file : `/uploads/${file}`);
+const keUrlBerkas = (file: string) => (file.startsWith('/') || file.startsWith('http') || file.startsWith('data:') ? file : `/uploads/${file}`);
 
 /** Label bahasa Indonesia untuk status siswa. */
 const LABEL_STATUS_ANAK: Record<string, string> = {

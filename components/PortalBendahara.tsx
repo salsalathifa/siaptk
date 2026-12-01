@@ -119,7 +119,7 @@ const tgl = (iso: string) =>
     hour: '2-digit',
     minute: '2-digit',
   });
-const keUrlBerkas = (file: string) => (file.startsWith('/') || file.startsWith('http') ? file : `/uploads/${file}`);
+const keUrlBerkas = (file: string) => (file.startsWith('/') || file.startsWith('http') || file.startsWith('data:') ? file : `/uploads/${file}`);
 
 const LABEL: Record<string, string> = { SETOR: 'Setoran', TARIK: 'Penarikan', BAYAR_SPP: 'Bayar SPP' };
 

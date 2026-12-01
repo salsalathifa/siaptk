@@ -85,7 +85,7 @@ type NotifikasiItem = {
     dataReferensi?: string;
 };
 
-const keUrlBerkas = (file: string) => (file.startsWith("/") || file.startsWith("http") || file.startsWith("blob:") ? file : `/uploads/${file}`);
+const keUrlBerkas = (file: string) => (file.startsWith("/") || file.startsWith("http") || file.startsWith("blob:") || file.startsWith("data:") ? file : `/uploads/${file}`);
 const formatTanggalSlot = (s: string) =>
     new Date(s).toLocaleDateString("id-ID", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
 const formatJamSlot = (s: string) => (s.includes("T") ? s.slice(11, 16) : s.slice(0, 5));
